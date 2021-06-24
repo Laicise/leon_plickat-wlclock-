@@ -28,12 +28,6 @@ and `scdoc` to generate the manpage.
 **Contributions are welcome!** Read `CONTRIBUTING.md` to find out how you can
 contribute. Do not be afraid, it is really not that complicated.
 
-If you found this project on [GitHub](https://github.com/Leon-Plickat/wlclock),
-you can use that platforms contribution workflow and bug tracking system, but
-beware that I may be slow to respond to anything but email and that development
-officially takes place over at [sourcehut](https://sr.ht/~leon_plickat/wlclock/),
-the main hosting platform for this project.
-
 
 ## Licensing
 
