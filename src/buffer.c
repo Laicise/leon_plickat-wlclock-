@@ -70,7 +70,7 @@ static bool get_shm_fd (int *fd, size_t size)
 		 */
 		if ( errno != EEXIST )
 		{
-			clocklog(NULL, 0, "ERROR: shm_open: %s\n", strerror(errno));
+			clocklog(0, "ERROR: shm_open: %s\n", strerror(errno));
 			return false;
 		}
 	}
@@ -121,7 +121,7 @@ static bool create_buffer (struct wl_shm *shm, struct Wlclock_buffer *buffer,
 					fd, 0)) )
 	{
 		close(fd);
-		clocklog(NULL, 0, "ERROR: mmap: %s\n", strerror(errno));
+		clocklog(0, "ERROR: mmap: %s\n", strerror(errno));
 		return false;
 	}
 
@@ -165,7 +165,7 @@ bool next_buffer (struct Wlclock_buffer **buffer, struct wl_shm *shm,
 		*buffer = &buffers[1];
 	else
 	{
-		clocklog(NULL, 0, "ERROR: All buffers are busy.\n");
+		clocklog(0, "ERROR: All buffers are busy.\n");
 		*buffer = NULL;
 		return false;
 	}

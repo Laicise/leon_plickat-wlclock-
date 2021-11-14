@@ -19,9 +19,9 @@ void set_string (char **ptr, char *arg)
 	*ptr = strdup(arg);
 }
 
-void clocklog (struct Wlclock *clock, int level, const char *fmt, ...)
+void clocklog (int level, const char *fmt, ...)
 {
-	if ( clock != NULL && level > clock->verbosity )
+	if ( level > context.verbosity )
 		return;
 
 	va_list args;

@@ -5,6 +5,7 @@
 #include<string.h>
 #include<cairo/cairo.h>
 
+#include"wlclock.h"
 #include"misc.h"
 #include"colour.h"
 
@@ -66,7 +67,7 @@ bool colour_from_string (struct Wlclock_colour *colour, const char *str)
 	return true;
 
 error:
-	clocklog(NULL, 0, "ERROR: \"%s\" is not a valid colour.\n");
+	clocklog(0, "ERROR: \"%s\" is not a valid colour.\n");
 	return false;
 }
 

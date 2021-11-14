@@ -21,7 +21,7 @@ struct Wlclock_dimensions
 	int32_t center_x, center_y, center_size;
 };
 
-struct Wlclock
+struct Wlclock_context
 {
 	struct wl_display             *display;
 	struct wl_registry            *registry;
@@ -54,4 +54,7 @@ struct Wlclock
 	struct Wlclock_colour clock_colour;
 };
 
+extern struct Wlclock_context context;
+
 #endif
+

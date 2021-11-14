@@ -9,7 +9,6 @@
 #include<stdint.h>
 #include<stdbool.h>
 
-struct Wlclock;
 struct Wlclock_output;
 
 struct Wlclock_surface
@@ -31,6 +30,6 @@ struct Wlclock_surface
 bool create_surface (struct Wlclock_output *output);
 void destroy_surface (struct Wlclock_surface *surface);
 void update_surface (struct Wlclock_surface *surface);
-void update_all_hands (struct Wlclock *clock);
+void update_all_hands (void);
 
 #endif
