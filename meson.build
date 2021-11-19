@@ -30,10 +30,6 @@ cairo             = dependency('cairo')
 realtime          = cc.find_library('rt')
 math              = cc.find_library('m')
 
-if ['dragonfly', 'freebsd', 'netbsd', 'openbsd'].contains(host_machine.system())
-  add_project_arguments(cc.get_supported_arguments([ '-DBSD' ]), language: 'c')
-endif
-
 subdir('protocol')
 
 executable(
