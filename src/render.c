@@ -117,7 +117,7 @@ static void draw_clock_face (cairo_t *cairo, struct Wlclock_dimensions *dimensio
 	if ( context.marking_width == 0 )
 		return;
 
-	/* Radii are choosen to roughly mimic xcontext. */
+	/* Radii are choosen to roughly mimic xclock. */
 	double cx  = scale * (dimensions->center_x + (dimensions->center_size / 2));
 	double cy  = scale * (dimensions->center_y + (dimensions->center_size / 2));
 	double or  = scale * 0.9  * dimensions->center_size / 2;
@@ -143,7 +143,7 @@ static void draw_clock_face (cairo_t *cairo, struct Wlclock_dimensions *dimensio
 
 static void draw_clock_hands (cairo_t *cairo, int32_t size, int32_t scale)
 {
-	/* Radii are choosen to roughly mimic xcontext. */
+	/* Radii are choosen to roughly mimic xclock. */
 	double cxy = scale       * size / 2;
 	double mr  = scale * 0.6 * size / 2;
 	double hr  = scale * 0.4 * size / 2;
