@@ -39,8 +39,6 @@ static void output_update_surface (struct Wlclock_output *output)
 		if ( context.output == NULL || ! strcmp(context.output, output->name) )
 			create_surface(output);
 	}
-	else
-		update_surface(output->surface);
 }
 
 static void output_handle_done (void *data, struct wl_output *wl_output)

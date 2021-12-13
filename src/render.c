@@ -260,4 +260,3 @@ void render_hands_frame (struct Wlclock_surface *surface)
 	wl_surface_damage_buffer(surface->hands_surface, 0, 0, INT32_MAX, INT32_MAX);
 	wl_surface_attach(surface->hands_surface, surface->current_hands_buffer->buffer, 0, 0);
 }
-
