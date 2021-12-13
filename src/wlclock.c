@@ -23,11 +23,12 @@
 #include"xdg-output-unstable-v1-protocol.h"
 #include"xdg-shell-protocol.h"
 
-#include"wlclock.h"
+#include"colour.h"
 #include"misc.h"
 #include"output.h"
+#include"render.h"
 #include"surface.h"
-#include"colour.h"
+#include"wlclock.h"
 
 struct Wlclock_context context = {0};
 
@@ -608,7 +609,15 @@ static void clock_run ()
 
 		if ( ret == 0 ) /* Timeout -> update clock hands. */
 		{
-			update_all_hands();
+			clocklog(1, "[surface] Updating all hands.\n");
+			struct Wlclock_output *op, *tmp;
+			wl_list_for_each_safe(op, tmp, &context.outputs, link)
+				if ( op->surface != NULL )
+				{
+					render_hands_frame(op->surface);
+					wl_surface_commit(op->surface->hands_surface);
+					wl_surface_commit(op->surface->background_surface);
+				}
 			continue;
 		}
 		else if ( ret < 0 )

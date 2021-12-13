@@ -202,16 +202,3 @@ void destroy_surface (struct Wlclock_surface *surface)
 	free(surface);
 }
 
-void update_all_hands (void)
-{
-	clocklog(1, "[surface] Updating all hands.\n");
-	struct Wlclock_output *op, *tmp;
-	wl_list_for_each_safe(op, tmp, &context.outputs, link)
-		if ( op->surface != NULL )
-		{
-			render_hands_frame(op->surface);
-			wl_surface_commit(op->surface->hands_surface);
-			wl_surface_commit(op->surface->background_surface);
-		}
-}
-
