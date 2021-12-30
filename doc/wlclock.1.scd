@@ -1,4 +1,4 @@
-wlclock(1) ["Version 1.0.0" ["Version 1.0.0"]]
+wlclock(1) ["Version 1.0.1" ["Version 1.0.1"]]
 
 # NAME
 wlclock - A digital analog clock for Wayland
