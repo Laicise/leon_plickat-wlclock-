@@ -299,7 +299,8 @@ static bool handle_command_flags (int argc, char *argv[])
 		{"output",            required_argument, NULL, OUTPUT},
 		{"position",          required_argument, NULL, POSITION},
 		{"size",              required_argument, NULL, SIZE},
-		{"snap",              no_argument,       NULL, SNAP}
+		{"snap",              no_argument,       NULL, SNAP},
+		{NULL,                0,                 NULL, 0}
 	};
 
 	const char *usage =
