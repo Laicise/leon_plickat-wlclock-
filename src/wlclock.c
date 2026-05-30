@@ -276,7 +276,10 @@ static bool handle_command_flags (int argc, char *argv[])
 		OUTPUT,
 		POSITION,
 		SIZE,
-		SNAP
+		SNAP,
+		FORMAT,
+		FONT_SIZE,
+		FONT_PATH
 	};
 
 	static struct option opts[] = {
@@ -300,6 +303,9 @@ static bool handle_command_flags (int argc, char *argv[])
 		{"position",          required_argument, NULL, POSITION},
 		{"size",              required_argument, NULL, SIZE},
 		{"snap",              no_argument,       NULL, SNAP},
+		{"format",            required_argument, NULL, 'f'},
+		{"font-size",         required_argument, NULL, 's'},
+		{"font-path",         required_argument, NULL, 'F'},
 		{NULL,                0,                 NULL, 0}
 	};
 
@@ -309,6 +315,9 @@ static bool handle_command_flags (int argc, char *argv[])
 		"  -h, --help               Show this help text.\n"
 		"  -v, --verbose            Increase verbosity of output.\n"
 		"  -V, --version            Show the version.\n"
+		"  -f, --format             Format string (default: '$H:$M')\n"
+		"  -s, --font-size          Font size in points (default: 10)\n"
+		"  -F, --font-path          Path to a specific TrueType font file\n"
 		"      --background-colour  Background colour.\n"
 		"      --border-colour      Border colour.\n"
 		"      --border-size        Size of the border.\n"
@@ -330,7 +339,7 @@ static bool handle_command_flags (int argc, char *argv[])
 	int opt, args;
 	extern int optind;
 	extern char *optarg;
-	while ( (opt = getopt_long(argc, argv, "hvV", opts, &optind)) != -1 ) switch (opt)
+	while ( (opt = getopt_long(argc, argv, "hvVf:s:F:", opts, &optind)) != -1 ) switch (opt)
 	{
 		case 'h':
 			fputs(usage, stderr);
@@ -561,6 +570,24 @@ static bool handle_command_flags (int argc, char *argv[])
 			}
 			break;
 
+		case 'f':
+			set_string(&context.format, optarg);
+			break;
+
+		case 's':
+			context.font_size = atof(optarg);
+			if ( context.font_size <= 0 )
+			{
+				clocklog(0, "ERROR: Unreasonably small font size \"%f\".\n",
+						context.font_size);
+				return false;
+			}
+			break;
+
+		case 'F':
+			set_string(&context.font_path, optarg);
+			break;
+
 		default:
 			return false;
 	}
@@ -616,6 +643,7 @@ static void clock_run ()
 			wl_list_for_each_safe(op, tmp, &context.outputs, link)
 				if ( op->surface != NULL )
 				{
+					render_background_frame(op->surface);
 					render_hands_frame(op->surface);
 					wl_surface_commit(op->surface->hands_surface);
 					wl_surface_commit(op->surface->background_surface);
@@ -661,35 +689,38 @@ int main (int argc, char *argv[])
 	context.verbosity = 0;
 	context.dimensions.center_size = 165; /* About the size of xclock, at least on my machine. */
 	context.exclusive_zone = -1;
-	context.input = true;
+	context.input = false;
 	context.snap = false;
 	context.layer = ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY;
-	context.anchor = 0; /* Center */
+	context.anchor = ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM
+		| ZWLR_LAYER_SURFACE_V1_ANCHOR_RIGHT;
 	context.border_bottom = context.border_top
 		= context.border_left = context.border_right = 1;
 	context.radius_bottom_left = context.radius_bottom_right
 		= context.radius_top_left = context.radius_top_right = 0;
 	context.margin_bottom = context.margin_top
-		= context.margin_left = context.margin_right = 0;
+		= context.margin_left = context.margin_right = 3;
 	context.marking_width = 1;
 	context.hand_width = 0;
+
+	context.format = NULL;
+	context.font_size = 18.0f;
+	context.font_path = NULL;
 
 	wl_list_init(&context.outputs);
 	set_string(&context.namespace, "wlclock");
 
-	colour_from_string(&context.background_colour, "#FFFFFF");
+	colour_from_string(&context.background_colour, "#0000007F");
 	colour_from_string(&context.border_colour,     "#000000");
-	colour_from_string(&context.clock_colour,      "#000000");
+	colour_from_string(&context.clock_colour,      "#FFFFFF");
 
 	if (! handle_command_flags(argc, argv))
 		goto exit;
 
-	context.dimensions.w = context.dimensions.center_size
-		+ context.border_left + context.border_right;
-	context.dimensions.h = context.dimensions.center_size
-		+ context.border_top + context.border_bottom;
-	context.dimensions.center_x = context.border_left;
-	context.dimensions.center_y = context.border_top;
+	if (context.format == NULL)
+		set_string(&context.format, "$H:$M");
+
+	init_digital_clock_dimensions();
 
 	clocklog(1, "[main] wlclock: version=%s\n"
 			"[main] Default dimensions: size=%d cx=%d cy=%d w=%d h=%d\n",
@@ -706,6 +737,8 @@ exit:
 	finish_wayland();
 	free_if_set(context.output);
 	free_if_set(context.namespace);
+	free_if_set(context.format);
+	free_if_set(context.font_path);
 	clocklog(1, "[main] Bye!\n");
 	return context.ret;
 }

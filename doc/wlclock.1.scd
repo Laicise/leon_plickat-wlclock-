@@ -24,6 +24,15 @@ to work.
 *-v*, *--verbose*
 	Increase verbosity of logging.
 
+*-f*, *--format* <format string>
+	Format string for the digital clock. Supports strftime-style formatting where '$' or '%' can be used as the format specifier. The default format is "$H:$M".
+
+*-s*, *--font-size* <size>
+	The font size in points to draw the digital clock. The default is 10.
+
+*-F*, *--font-path* <path>
+	The path to a specific TrueType font (.ttf) file. If not specified, wlclock will scan "/usr/share/fonts" for a suitable TrueType font file automatically.
+
 *--background-colour* <colour>
 	The background colour of the clock. The default is "#FFFFFF".
 

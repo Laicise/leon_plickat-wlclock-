@@ -33,6 +33,9 @@ struct Wlclock_context
 
 	struct wl_list outputs;
 	char *output;
+	char *format;
+	float font_size;
+	char *font_path;
 
 	bool loop;
 	int  verbosity;
