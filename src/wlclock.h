@@ -36,6 +36,7 @@ struct Wlclock_context
 	char *format;
 	float font_size;
 	char *font_path;
+	char *font_name;
 
 	bool loop;
 	int  verbosity;

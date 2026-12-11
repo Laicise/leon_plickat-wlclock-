@@ -79,7 +79,7 @@ static void layer_surface_handle_configure (void *data,
 		surface->configured = true;
 
 		render_background_frame(surface);
-		render_hands_frame(surface);
+		render_digital_frame(surface);
 		wl_surface_commit(surface->hands_surface);
 		wl_surface_commit(surface->background_surface);
 	}

@@ -7,6 +7,7 @@
 #include<string.h>
 #include<unistd.h>
 #include<signal.h>
+#include<locale.h>
 
 #ifdef __linux__
 #include<features.h>
@@ -279,7 +280,8 @@ static bool handle_command_flags (int argc, char *argv[])
 		SNAP,
 		FORMAT,
 		FONT_SIZE,
-		FONT_PATH
+		FONT_PATH,
+		FONT_NAME
 	};
 
 	static struct option opts[] = {
@@ -306,6 +308,7 @@ static bool handle_command_flags (int argc, char *argv[])
 		{"format",            required_argument, NULL, 'f'},
 		{"font-size",         required_argument, NULL, 's'},
 		{"font-path",         required_argument, NULL, 'F'},
+		{"font-name",         required_argument, NULL, 'N'},
 		{NULL,                0,                 NULL, 0}
 	};
 
@@ -316,30 +319,31 @@ static bool handle_command_flags (int argc, char *argv[])
 		"  -v, --verbose            Increase verbosity of output.\n"
 		"  -V, --version            Show the version.\n"
 		"  -f, --format             Format string (default: '$H:$M')\n"
-		"  -s, --font-size          Font size in points (default: 10)\n"
+		"  -s, --font-size          Font size in pixels (default: 18)\n"
 		"  -F, --font-path          Path to a specific TrueType font file\n"
+		"  -N, --font-name          Fontconfig family name (default: sans-serif)\n"
 		"      --background-colour  Background colour.\n"
 		"      --border-colour      Border colour.\n"
 		"      --border-size        Size of the border.\n"
 		"      --clock-colour       Colour of the clock elements.\n"
 		"      --corner-radius      Corner radii.\n"
 		"      --exclusive-zone     Exclusive zone of the layer surface.\n"
-		"      --hand-width         Width of the clock hands.\n"
+		"      --hand-width         Ignored; retained for compatibility.\n"
 		"      --layer              Layer of the layer surface.\n"
 		"      --margin             Directional margins.\n"
-		"      --marking-width      Width of the markings on the clock face.\n"
+		"      --marking-width      Ignored; retained for compatibility.\n"
 		"      --namespace          Namespace of the layer surface.\n"
 		"      --no-input           Let inputs surface pass trough the layer surface.\n"
 		"      --output             The output which the clock will be displayed.\n"
 		"      --position           Set the position of the context.\n"
-		"      --size               Size of the context.\n"
-		"      --snap               Let the hour hand snap to the next position instead of slowly progressing.\n"
+		"      --size               Ignored; retained for compatibility.\n"
+		"      --snap               Ignored; retained for compatibility.\n"
 		"\n";
 
 	int opt, args;
 	extern int optind;
 	extern char *optarg;
-	while ( (opt = getopt_long(argc, argv, "hvVf:s:F:", opts, &optind)) != -1 ) switch (opt)
+	while ( (opt = getopt_long(argc, argv, "hvVf:s:F:N:", opts, &optind)) != -1 ) switch (opt)
 	{
 		case 'h':
 			fputs(usage, stderr);
@@ -588,6 +592,10 @@ static bool handle_command_flags (int argc, char *argv[])
 			set_string(&context.font_path, optarg);
 			break;
 
+		case 'N':
+			set_string(&context.font_name, optarg);
+			break;
+
 		default:
 			return false;
 	}
@@ -595,11 +603,48 @@ static bool handle_command_flags (int argc, char *argv[])
 	return true;
 }
 
-/* Timeout until next minute. */
-static time_t get_timeout (void)
+static bool format_has_seconds (const char *format)
 {
-	time_t now = time(NULL);
-	return ((now / 60 * 60 ) + 60 - now) * 1000;
+	for (const char *cursor = format; *cursor != '\0'; cursor++)
+	{
+		if ( *cursor != '%' && *cursor != '$' )
+			continue;
+
+		cursor++;
+		if ( *cursor == '\0' )
+			break;
+		if ( *cursor == 'E' || *cursor == 'O' )
+			cursor++;
+
+		switch ( *cursor )
+		{
+			case 'S':
+			case 'T':
+			case 'X':
+			case 'r':
+			case 's':
+			case 'c':
+				return true;
+			default:
+				break;
+		}
+	}
+	return false;
+}
+
+/* Refresh at the next visible second or minute boundary. */
+static int get_timeout (void)
+{
+	struct timespec now;
+	clock_gettime(CLOCK_REALTIME, &now);
+	if ( format_has_seconds(context.format) )
+	{
+		int remaining = 1000 - (int)(now.tv_nsec / 1000000);
+		return remaining > 0 ? remaining : 1000;
+	}
+
+	time_t seconds = now.tv_sec;
+	return (int)(((seconds / 60 * 60) + 60 - seconds) * 1000);
 }
 
 static void clock_run ()
@@ -644,7 +689,7 @@ static void clock_run ()
 				if ( op->surface != NULL )
 				{
 					render_background_frame(op->surface);
-					render_hands_frame(op->surface);
+					render_digital_frame(op->surface);
 					wl_surface_commit(op->surface->hands_surface);
 					wl_surface_commit(op->surface->background_surface);
 				}
@@ -682,6 +727,7 @@ exit:
 
 int main (int argc, char *argv[])
 {
+	setlocale(LC_ALL, "");
 	init_signals();
 
 	context.ret = EXIT_FAILURE;
@@ -689,7 +735,7 @@ int main (int argc, char *argv[])
 	context.verbosity = 0;
 	context.dimensions.center_size = 165; /* About the size of xclock, at least on my machine. */
 	context.exclusive_zone = -1;
-	context.input = false;
+	context.input = true;
 	context.snap = false;
 	context.layer = ZWLR_LAYER_SHELL_V1_LAYER_OVERLAY;
 	context.anchor = ZWLR_LAYER_SURFACE_V1_ANCHOR_BOTTOM
@@ -706,6 +752,7 @@ int main (int argc, char *argv[])
 	context.format = NULL;
 	context.font_size = 18.0f;
 	context.font_path = NULL;
+	context.font_name = NULL;
 
 	wl_list_init(&context.outputs);
 	set_string(&context.namespace, "wlclock");
@@ -719,6 +766,8 @@ int main (int argc, char *argv[])
 
 	if (context.format == NULL)
 		set_string(&context.format, "$H:$M");
+	if (context.font_name == NULL)
+		set_string(&context.font_name, "sans-serif");
 
 	init_digital_clock_dimensions();
 
@@ -739,6 +788,7 @@ exit:
 	free_if_set(context.namespace);
 	free_if_set(context.format);
 	free_if_set(context.font_path);
+	free_if_set(context.font_name);
 	clocklog(1, "[main] Bye!\n");
 	return context.ret;
 }

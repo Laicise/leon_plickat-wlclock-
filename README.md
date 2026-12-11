@@ -1,30 +1,67 @@
-# wlclock
+# wlclock digital
 
-wlclock is a digital analog clock for Wayland desktops.
+A digital clock for Wayland layer-shell desktops, based on
+[leon_plickat/wlclock](https://git.sr.ht/~leon_plickat/wlclock).
 
-> [!NOTE]
-> **Gemini 3.5 (Antigravity) Custom Digital Modification**
-> This repository is a custom modification of the original [wlclock](https://git.sr.ht/~leon_plickat/wlclock).
-> It replaces the analog clockface with a dynamic **TrueType digital clock** utilizing `stb_truetype.h`.
->
-> **Key Features & Customizations:**
-> * **TrueType Digital Rendering:** Scans `/usr/share/fonts` recursively to automatically load and render TrueType system fonts with pixel-level antialiasing and premultiplied ARGB32 alpha blending.
-> * **Customizable Date/Time Format:** Adds `-f` / `--format` flag to set custom date/time formats (default: `$H:$M` or standard `strftime` patterns).
-> * **Font Tuning:** Adds `-s` / `--font-size` (default: 18pt) and `-F` / `--font-path` arguments to control size and specify target font files.
-> * **Dynamic Layout & Margins:** Automatically measures text boundaries at runtime and resizes the Wayland overlay window to fit the text tightly, including a default 3-pixel internal margin.
-> * **Styling & Positioning Defaults:** Translucent black background (`#0000007F`), solid white foreground text (`#FFFFFF`), anchored in the bottom-right corner of the screen by default instead of center.
-> * **Mouse Event Pass-through:** Clicks pass directly through the clock widget by default to underlying windows.
+The analog face has been replaced by a dynamically sized TrueType clock. Text
+is measured at run time and rendered through `stb_truetype.h`; the layer-shell
+window and its background resize to fit the current date and time.
 
-wlclock is inspired by xclock and the default configuration has been chosen to
-mimic it. However unlike xclock, wlclock is not a regular window but a
-desktop-widget.
+Features:
+
+- `strftime`-compatible `-f` / `--format`, using either `%` or `$` before a
+  conversion specifier. The default is `$H:$M`.
+- UTF-8 output for localized date/time formats.
+- Fontconfig-based family selection with `-N` / `--font-name`, plus explicit
+  file selection with `-F` / `--font-path`.
+- Second-level refresh when the format includes seconds, otherwise the clock
+  redraws only at the next minute boundary.
+- Pixel-aware font sizing with `-s` / `--font-size`.
+- Configurable text, background, and border colours with transparent
+  backgrounds.
+- Mouse input pass-through through `--no-input`, inert layer surfaces, and
+  optional exclusive-zone behaviour inherited from wlclock.
+
+## Usage
+
+```text
+wlclock \
+  --output HDMI-A-1 \
+  --position top-right \
+  --format '%H:%M:%S' \
+  --font-name 'Maple Mono NF CN' \
+  --font-size 32 \
+  --background-colour '#171E1ACC' \
+  --border-colour '#8FBF88' \
+  --clock-colour '#8FBF88' \
+  --border-size 2 \
+  --corner-radius 12 \
+  --layer background \
+  --no-input \
+  --exclusive-zone false
+```
+
+On NixOS, Fontconfig normally resolves the family without any filesystem
+layout assumptions. `--font-path` remains available for deterministic
+deployments.
+
+The selected font must contain every glyph used by the format string. Text is
+currently rendered from one TrueType face rather than a multi-font fallback
+chain.
+
+The former analog options `--size`, `--hand-width`, `--marking-width`, and
+`--snap` are accepted for command-line compatibility but have no effect in the
+digital renderer.
+
+Like upstream wlclock, this program is a compositor-owned desktop widget rather
+than a regular application window.
 
 A Wayland compositor must implement the Layer-Shell and XDG-Output for wlclock
 to work.
 
 ## Building
 
-wlclock depends on Wayland, Wayland protocols and Cairo.
+wlclock depends on Wayland, Wayland protocols, Cairo and Fontconfig.
 
 To build this program you will need a C compiler, the meson & ninja build system
 and `scdoc` to generate the manpage.

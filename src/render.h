@@ -6,7 +6,7 @@
 struct Wlclock_surface;
 
 void render_background_frame (struct Wlclock_surface *surface);
-void render_hands_frame (struct Wlclock_surface *surface);
+void render_digital_frame (struct Wlclock_surface *surface);
 void init_digital_clock_dimensions (void);
 
 #endif

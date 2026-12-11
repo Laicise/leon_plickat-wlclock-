@@ -1,15 +1,14 @@
-wlclock(1) ["Version 1.0.1" ["Version 1.0.1"]]
+wlclock(1) ["Version 1.1.0" ["Version 1.1.0"]]
 
 # NAME
-wlclock - A digital analog clock for Wayland
+wlclock - A digital clock for Wayland
 
 
 # DESCRIPTION
-wlclock displays an analog clock on Wayland desktops.
+wlclock displays a dynamically sized digital clock on Wayland desktops.
 
-wlclock is inspired by xclock(1) and the default configuration has been chosen
-to mimic it. However unlike xclock, wlclock is not a regular window but a
-desktop-widget.
+Like upstream wlclock, this program is a compositor-owned desktop widget rather
+than a regular application window.
 
 A Wayland compositor must implement the Layer-Shell and XDG-Output for wlclock
 to work.
@@ -25,16 +24,25 @@ to work.
 	Increase verbosity of logging.
 
 *-f*, *--format* <format string>
-	Format string for the digital clock. Supports strftime-style formatting where '$' or '%' can be used as the format specifier. The default format is "$H:$M".
+	Format string for the digital clock. Supports strftime-style formatting
+	where '$' or '%' can be used as the format specifier. The default format
+	is "$H:$M". Formats containing seconds refresh at second boundaries;
+	other formats refresh once per minute.
 
 *-s*, *--font-size* <size>
-	The font size in points to draw the digital clock. The default is 10.
+	The font size in pixels used to draw the digital clock. The default is 18.
 
 *-F*, *--font-path* <path>
-	The path to a specific TrueType font (.ttf) file. If not specified, wlclock will scan "/usr/share/fonts" for a suitable TrueType font file automatically.
+	The path to a specific TrueType font file. This takes precedence over
+	font-name.
+
+*-N*, *--font-name* <family>
+	Fontconfig family used when font-path is not set. The default is
+	"sans-serif". This works with NixOS font registration without assuming
+	that fonts live in "/usr/share/fonts".
 
 *--background-colour* <colour>
-	The background colour of the clock. The default is "#FFFFFF".
+	The background colour of the clock. The default is "#0000007F".
 
 *--border-colour* <colour>
 	The border colour of the clock. The default is "#000000".
@@ -45,7 +53,7 @@ to work.
 	size is 1.
 
 *--clock-colour* <colour>
-	The colour of clock elements. The default is "#000000".
+	The colour of clock text. The default is "#FFFFFF".
 
 *--corner-radius* <radius>, *--corner-radius* <top-left> <top-right> <bottom-right> <bottom-left>
 	The radius of the corners. Expects either one argument, to set the radius
@@ -65,8 +73,7 @@ to work.
 	A compositor may choose to ignore the requested exclusive zone of surfaces.
 
 *--hand-width* <size>
-	The width of the clock hands. If set to 0, wlclock will draw xclock-like
-	clock hands. The default is 0.
+	Ignored by the digital renderer. Retained for command-line compatibility.
 
 *--layer* <layer>
 	Layer of the layer surface. Can be "overlay", "top", "bottom" or
@@ -77,10 +84,10 @@ to work.
 
 *--margin* <size>, *--margin* <top> <right> <bottom> <left>
 	Set the margin. Requires either one argument, to set all margins, or four
-	arguments, to set the margins individually. The default margin is 0.
+	arguments, to set the margins individually. The default margin is 3.
 
 *--marking-width* <size>
-	The width of the markings on the clock face. The default is 1.
+	Ignored by the digital renderer. Retained for command-line compatibility.
 
 *--namespace* <namespace>
 	The namespace of the layers surface. Some compositors may treat layer
@@ -99,14 +106,13 @@ to work.
 *--position* <position>
 	Set the position of the clock. Can be "center", "top", "right", "bottom",
 	"left", "top-right", "top-left", "bottom-right" and "bottom-left". Defaults
-	to "center".
+	to "bottom-right".
 
 *--size* <size>
-	The size of the clock, without borders. The default size is 165.
+	Ignored by the digital renderer. Retained for command-line compatibility.
 
 *--snap*
-	If this flag is used, the hour hand will instantly snap to the next position
-	once the new hour begins, instead of slowly progressing over the hour.
+	Ignored by the digital renderer. Retained for command-line compatibility.
 
 # COLOURS
 wlclock can parse hex code colours and read RGB values directly.

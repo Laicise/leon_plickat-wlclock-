@@ -57,7 +57,7 @@ static void output_handle_done (void *data, struct wl_output *wl_output)
 		 * frame, for example if the outputs scale changed.
 		 */
 		render_background_frame(output->surface);
-		render_hands_frame(output->surface);
+		render_digital_frame(output->surface);
 		wl_surface_commit(output->surface->hands_surface);
 		wl_surface_commit(output->surface->background_surface);
 	}

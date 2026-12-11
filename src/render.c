@@ -10,6 +10,7 @@
 #include<sys/stat.h>
 
 #include<cairo/cairo.h>
+#include<fontconfig/fontconfig.h>
 #include<wayland-server.h>
 #include<wayland-client.h>
 #include<wayland-client-protocol.h>
@@ -29,6 +30,59 @@
 static unsigned char* font_buffer = NULL;
 static stbtt_fontinfo font_info;
 static bool font_loaded = false;
+
+static uint32_t utf8_decode (const unsigned char *text, size_t *length)
+{
+	const unsigned char first = text[0];
+	if ( first < 0x80 )
+	{
+		*length = 1;
+		return first;
+	}
+
+	if ( (first & 0xe0) == 0xc0 && text[1] != '\0'
+			&& (text[1] & 0xc0) == 0x80 )
+	{
+		uint32_t codepoint = ((uint32_t)(first & 0x1f) << 6)
+			| (uint32_t)(text[1] & 0x3f);
+		if ( codepoint >= 0x80 )
+		{
+			*length = 2;
+			return codepoint;
+		}
+	}
+	else if ( (first & 0xf0) == 0xe0 && text[1] != '\0'
+			&& text[2] != '\0'
+			&& (text[1] & 0xc0) == 0x80 && (text[2] & 0xc0) == 0x80 )
+	{
+		uint32_t codepoint = ((uint32_t)(first & 0x0f) << 12)
+			| ((uint32_t)(text[1] & 0x3f) << 6)
+			| (uint32_t)(text[2] & 0x3f);
+		if ( codepoint >= 0x800 && (codepoint < 0xd800 || codepoint > 0xdfff) )
+		{
+			*length = 3;
+			return codepoint;
+		}
+	}
+	else if ( (first & 0xf8) == 0xf0 && text[1] != '\0'
+			&& text[2] != '\0' && text[3] != '\0'
+			&& (text[1] & 0xc0) == 0x80 && (text[2] & 0xc0) == 0x80
+			&& (text[3] & 0xc0) == 0x80 )
+	{
+		uint32_t codepoint = ((uint32_t)(first & 0x07) << 18)
+			| ((uint32_t)(text[1] & 0x3f) << 12)
+			| ((uint32_t)(text[2] & 0x3f) << 6)
+			| (uint32_t)(text[3] & 0x3f);
+		if ( codepoint >= 0x10000 && codepoint <= 0x10ffff )
+		{
+			*length = 4;
+			return codepoint;
+		}
+	}
+
+	*length = 1;
+	return '?';
+}
 
 static void rounded_rectangle (cairo_t *cairo, uint32_t x, uint32_t y, uint32_t w, uint32_t h,
 		double tl_r, double tr_r, double bl_r, double br_r)
@@ -196,6 +250,40 @@ static bool find_ttf_recursive(const char *dir_path, char *found_path, size_t ma
 	return false;
 }
 
+static bool find_font_with_fontconfig (const char *family, char *found_path,
+		size_t max_len)
+{
+	if ( ! FcInit() )
+		return false;
+
+	FcPattern *pattern = FcNameParse(
+			(const FcChar8 *)(family != NULL ? family : "sans-serif"));
+	if ( pattern == NULL )
+		return false;
+
+	FcConfigSubstitute(NULL, pattern, FcMatchPattern);
+	FcDefaultSubstitute(pattern);
+
+	FcResult result = FcResultNoMatch;
+	FcPattern *match = FcFontMatch(NULL, pattern, &result);
+	FcChar8  *file  = NULL;
+	bool found = match != NULL
+		&& FcPatternGetString(match, FC_FILE, 0, &file) == FcResultMatch
+		&& file != NULL;
+
+	if ( found )
+	{
+		snprintf(found_path, max_len, "%s", (const char *)file);
+		clocklog(1, "[font] Fontconfig matched '%s' to %s\n",
+				family != NULL ? family : "sans-serif", found_path);
+	}
+
+	if ( match != NULL )
+		FcPatternDestroy(match);
+	FcPatternDestroy(pattern);
+	return found;
+}
+
 static bool lazy_load_font(void) {
 	if (font_loaded) return true;
 
@@ -208,6 +296,13 @@ static bool lazy_load_font(void) {
 	}
 
 	char found_path[1024];
+	if ( find_font_with_fontconfig(context.font_name, found_path, sizeof(found_path))
+			&& load_font(found_path) )
+	{
+		font_loaded = true;
+		return true;
+	}
+
 	clocklog(1, "[font] Scanning /usr/share/fonts for a TrueType font...\n");
 	if (find_ttf_recursive("/usr/share/fonts", found_path, sizeof(found_path))) {
 		if (load_font(found_path)) {
@@ -240,27 +335,32 @@ static void format_time(char *buf, size_t max_len) {
 
 static void measure_string(const char *text, float scale_x, float scale_y, int *width, int *height, int *y_offset) {
 	int x = 0;
-	int min_y = 1000000, max_y = -1000000;
 	int ascent, descent, line_gap;
 	stbtt_GetFontVMetrics(&font_info, &ascent, &descent, &line_gap);
 
 	float f_ascent = ascent * scale_y;
 	float f_descent = descent * scale_y;
 
-	for (int i = 0; text[i] != '\0'; i++) {
+	const unsigned char *cursor = (const unsigned char *)text;
+	while ( *cursor != '\0' )
+	{
+		size_t length;
+		uint32_t codepoint = utf8_decode(cursor, &length);
+		const unsigned char *next_cursor = cursor + length;
+		size_t next_length;
+		uint32_t next_codepoint = *next_cursor != '\0'
+			? utf8_decode(next_cursor, &next_length)
+			: 0;
+		(void)next_length;
+
 		int advance, lsb;
-		stbtt_GetCodepointHMetrics(&font_info, text[i], &advance, &lsb);
+		stbtt_GetCodepointHMetrics(&font_info, codepoint, &advance, &lsb);
 
-		int x0, y0, x1, y1;
-		stbtt_GetCodepointBitmapBox(&font_info, text[i], scale_x, scale_y, &x0, &y0, &x1, &y1);
-
-		if (y0 < min_y) min_y = y0;
-		if (y1 > max_y) max_y = y1;
-
-		if (text[i+1] != '\0') {
-			x += stbtt_GetCodepointKernAdvance(&font_info, text[i], text[i+1]) * scale_x;
-		}
+		if ( next_codepoint != 0 )
+			x += stbtt_GetCodepointKernAdvance(
+					&font_info, codepoint, next_codepoint) * scale_x;
 		x += advance * scale_x;
+		cursor = next_cursor;
 	}
 
 	*width = x;
@@ -341,16 +441,28 @@ static void draw_string(cairo_t *cr, float start_x, float start_y, const char *t
 	float curr_x = start_x;
 	float baseline_y = start_y + f_ascent;
 
-	for (int i = 0; text[i] != '\0'; i++) {
+	const unsigned char *cursor = (const unsigned char *)text;
+	while ( *cursor != '\0' )
+	{
+		size_t length;
+		uint32_t codepoint = utf8_decode(cursor, &length);
+		const unsigned char *next_cursor = cursor + length;
+		size_t next_length;
+		uint32_t next_codepoint = *next_cursor != '\0'
+			? utf8_decode(next_cursor, &next_length)
+			: 0;
+		(void)next_length;
+
 		int advance, lsb;
-		stbtt_GetCodepointHMetrics(&font_info, text[i], &advance, &lsb);
+		stbtt_GetCodepointHMetrics(&font_info, codepoint, &advance, &lsb);
 
-		draw_glyph_cairo(cr, curr_x, baseline_y, text[i], scale_x, scale_y, color);
+		draw_glyph_cairo(cr, curr_x, baseline_y, codepoint, scale_x, scale_y, color);
 
-		if (text[i+1] != '\0') {
-			curr_x += stbtt_GetCodepointKernAdvance(&font_info, text[i], text[i+1]) * scale_x;
-		}
+		if ( next_codepoint != 0 )
+			curr_x += stbtt_GetCodepointKernAdvance(
+					&font_info, codepoint, next_codepoint) * scale_x;
 		curr_x += advance * scale_x;
+		cursor = next_cursor;
 	}
 }
 
@@ -415,7 +527,7 @@ void render_background_frame (struct Wlclock_surface *surface)
 	wl_surface_attach(surface->background_surface, surface->current_background_buffer->buffer, 0, 0);
 }
 
-void render_hands_frame (struct Wlclock_surface *surface)
+void render_digital_frame (struct Wlclock_surface *surface)
 {
 	if (! font_loaded) return;
 

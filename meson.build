@@ -1,7 +1,7 @@
 project(
   'wlclock',
   'c',
-  version: '1.0.1',
+  version: '1.1.0',
   license: 'GPLv3',
   default_options: [
     'c_std=c11',
@@ -14,7 +14,7 @@ cc = meson.get_compiler('c')
 
 add_project_arguments(cc.get_supported_arguments([
   '-D_POSIX_C_SOURCE=200809L',
-  '-DVERSION="1.0.1"',
+  '-DVERSION="@0@"'.format(meson.project_version()),
   '-fsigned-char',
   '-Wno-unused-parameter',
   '-Wpointer-arith',
@@ -27,6 +27,7 @@ wayland_protocols = dependency('wayland-protocols')
 wayland_client    = dependency('wayland-client', include_type: 'system')
 wayland_cursor    = dependency('wayland-cursor', include_type: 'system')
 cairo             = dependency('cairo')
+fontconfig        = dependency('fontconfig')
 realtime          = cc.find_library('rt')
 math              = cc.find_library('m')
 
@@ -45,6 +46,7 @@ executable(
   ),
   dependencies: [
     cairo,
+    fontconfig,
     math,
     realtime,
     wayland_client,
