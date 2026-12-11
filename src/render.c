@@ -104,8 +104,6 @@ static void draw_background (cairo_t *cairo, struct Wlclock_dimensions *dimensio
 
 	int32_t w                   = scale * dimensions->w;
 	int32_t h                   = scale * dimensions->h;
-	int32_t center_x            = scale * dimensions->center_x;
-	int32_t center_y            = scale * dimensions->center_y;
 	int32_t center_size         = scale * dimensions->center_size;
 	int32_t radius_top_left     = scale * context.radius_top_left;
 	int32_t radius_top_right    = scale * context.radius_top_right;
@@ -123,7 +121,7 @@ static void draw_background (cairo_t *cairo, struct Wlclock_dimensions *dimensio
 		radius_bottom_right = center_size / 2;
 
 	clocklog(3, "[render] Render dimensions (scaled): size=%d cx=%d cy=%d w=%d h=%d\n",
-			center_size, center_x, center_y, w, h);
+			center_size, dimensions->center_x, dimensions->center_y, w, h);
 
 	cairo_save(cairo);
 	cairo_set_operator(cairo, CAIRO_OPERATOR_SOURCE);
@@ -489,10 +487,10 @@ void render_background_frame (struct Wlclock_surface *surface)
 	int text_w = 0, text_h = 0, y_offset = 0;
 	measure_string(time_str, scale_factor, scale_factor, &text_w, &text_h, &y_offset);
 
-	int32_t req_w = text_w + context.margin_left + context.margin_right + context.border_left + context.border_right;
-	int32_t req_h = text_h + context.margin_top + context.margin_bottom + context.border_top + context.border_bottom;
-	int32_t center_x = context.border_left + context.margin_left;
-	int32_t center_y = context.border_top + context.margin_top;
+	int32_t req_w = text_w + context.padding_left + context.padding_right + context.border_left + context.border_right;
+	int32_t req_h = text_h + context.padding_top + context.padding_bottom + context.border_top + context.border_bottom;
+	int32_t center_x = context.border_left + context.padding_left;
+	int32_t center_y = context.border_top + context.padding_top;
 
 	if (surface->dimensions.w != req_w || surface->dimensions.h != req_h)
 	{
@@ -580,9 +578,9 @@ void init_digital_clock_dimensions (void)
 	int text_w = 0, text_h = 0, y_offset = 0;
 	measure_string(time_str, scale_factor, scale_factor, &text_w, &text_h, &y_offset);
 
-	context.dimensions.w = text_w + context.margin_left + context.margin_right + context.border_left + context.border_right;
-	context.dimensions.h = text_h + context.margin_top + context.margin_bottom + context.border_top + context.border_bottom;
-	context.dimensions.center_x = context.border_left + context.margin_left;
-	context.dimensions.center_y = context.border_top + context.margin_top;
+	context.dimensions.w = text_w + context.padding_left + context.padding_right + context.border_left + context.border_right;
+	context.dimensions.h = text_h + context.padding_top + context.padding_bottom + context.border_top + context.border_bottom;
+	context.dimensions.center_x = context.border_left + context.padding_left;
+	context.dimensions.center_y = context.border_top + context.padding_top;
 	context.dimensions.center_size = text_h;
 }

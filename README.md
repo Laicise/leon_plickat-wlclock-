@@ -19,6 +19,7 @@ Features:
 - Pixel-aware font sizing with `-s` / `--font-size`.
 - Configurable text, background, and border colours with transparent
   backgrounds.
+- Independent outer layer margins and inner text padding.
 - Mouse input pass-through through `--no-input`, inert layer surfaces, and
   optional exclusive-zone behaviour inherited from wlclock.
 
@@ -31,6 +32,8 @@ wlclock \
   --format '%H:%M:%S' \
   --font-name 'Maple Mono NF CN' \
   --font-size 32 \
+  --margin 24 \
+  --padding 6 \
   --background-colour '#171E1ACC' \
   --border-colour '#8FBF88' \
   --clock-colour '#8FBF88' \

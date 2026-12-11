@@ -271,6 +271,7 @@ static bool handle_command_flags (int argc, char *argv[])
 		HAND_WIDTH,
 		LAYER,
 		MARGIN,
+		PADDING,
 		MARKING_WIDTH,
 		NAMEPSACE,
 		NO_INPUT,
@@ -298,6 +299,7 @@ static bool handle_command_flags (int argc, char *argv[])
 		{"hand-width",        required_argument, NULL, HAND_WIDTH},
 		{"layer",             required_argument, NULL, LAYER},
 		{"margin",            required_argument, NULL, MARGIN},
+		{"padding",           required_argument, NULL, PADDING},
 		{"marking-width",     required_argument, NULL, MARKING_WIDTH},
 		{"namespace",         required_argument, NULL, NAMEPSACE},
 		{"no-input",          no_argument,       NULL, NO_INPUT},
@@ -331,6 +333,7 @@ static bool handle_command_flags (int argc, char *argv[])
 		"      --hand-width         Ignored; retained for compatibility.\n"
 		"      --layer              Layer of the layer surface.\n"
 		"      --margin             Directional margins.\n"
+		"      --padding            Directional inner padding.\n"
 		"      --marking-width      Ignored; retained for compatibility.\n"
 		"      --namespace          Namespace of the layer surface.\n"
 		"      --no-input           Let inputs surface pass trough the layer surface.\n"
@@ -513,6 +516,34 @@ static bool handle_command_flags (int argc, char *argv[])
 					|| context.margin_bottom < 0 || context.margin_left < 0 )
 			{
 				clocklog(0, "ERROR: Margins may not be smaller than zero.\n");
+				return false;
+			}
+			break;
+
+		case PADDING:
+			args = count_args(optind, argc, argv);
+			if ( args == 1 )
+				context.padding_top = context.padding_right =
+					context.padding_bottom = context.padding_left =
+					atoi(optarg);
+			else if ( args == 4 )
+			{
+				context.padding_top    = atoi(argv[optind-1]);
+				context.padding_right  = atoi(argv[optind]);
+				context.padding_bottom = atoi(argv[optind+1]);
+				context.padding_left   = atoi(argv[optind+2]);
+				optind += 3; /* Tell getopt() to skip three argv fields. */
+			}
+			else
+			{
+				clocklog(0, "ERROR: Padding configuration "
+						"requires one or four arguments.\n");
+				return false;
+			}
+			if ( context.padding_top < 0 || context.padding_right < 0
+					|| context.padding_bottom < 0 || context.padding_left < 0 )
+			{
+				clocklog(0, "ERROR: Padding may not be smaller than zero.\n");
 				return false;
 			}
 			break;
@@ -746,6 +777,8 @@ int main (int argc, char *argv[])
 		= context.radius_top_left = context.radius_top_right = 0;
 	context.margin_bottom = context.margin_top
 		= context.margin_left = context.margin_right = 3;
+	context.padding_bottom = context.padding_top
+		= context.padding_left = context.padding_right = 3;
 	context.marking_width = 1;
 	context.hand_width = 0;
 

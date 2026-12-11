@@ -1,4 +1,4 @@
-wlclock(1) ["Version 1.1.0" ["Version 1.1.0"]]
+wlclock(1) ["Version 1.1.1" ["Version 1.1.1"]]
 
 # NAME
 wlclock - A digital clock for Wayland
@@ -83,8 +83,14 @@ to work.
 	compositor. The default layer is "overlay".
 
 *--margin* <size>, *--margin* <top> <right> <bottom> <left>
-	Set the margin. Requires either one argument, to set all margins, or four
-	arguments, to set the margins individually. The default margin is 3.
+	Set the outer layer-shell margin. Requires either one argument, to set all
+	margins, or four arguments, to set the margins individually. The default
+	margin is 3.
+
+*--padding* <size>, *--padding* <top> <right> <bottom> <left>
+	Set the inner padding around clock text. Requires either one argument, to
+	set all sides, or four arguments, to set each side individually. The default
+	padding is 3.
 
 *--marking-width* <size>
 	Ignored by the digital renderer. Retained for command-line compatibility.

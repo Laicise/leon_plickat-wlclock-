@@ -1,7 +1,7 @@
 project(
   'wlclock',
   'c',
-  version: '1.1.0',
+  version: '1.1.1',
   license: 'GPLv3',
   default_options: [
     'c_std=c11',
